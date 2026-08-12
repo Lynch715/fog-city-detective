@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  雾城档案：随机谜案生成器
+  雾城档案：随机谜案·侦查行动版
   Inspired by mystery-o-matic: https://github.com/mystery-o-matic/mystery-o-matic.github.io
 
   Copyright (C) 2026 Lynch715 and contributors
@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#101315">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171b1d'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='40'%3E%F0%9F%94%8E%3C/text%3E%3C/svg%3E">
-<title>雾城档案｜随机谜案生成器</title>
+<title>雾城档案｜随机谜案·侦查行动版</title>
 <style>
   :root {
     --bg:#0d1012; --bg-soft:#15191c; --paper:#1b1f22; --paper-2:#202529;
@@ -190,7 +190,7 @@
   .attempts { text-align:center; color:var(--muted); font-size:11px; margin:10px 0 0; }
   .bottom-nav {
     position:fixed; z-index:40; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,980px);
-    height:calc(68px + var(--safe-bottom)); padding:5px 7px var(--safe-bottom); display:grid; grid-template-columns:repeat(5,1fr);
+    height:calc(68px + var(--safe-bottom)); padding:5px 5px var(--safe-bottom); display:grid; grid-template-columns:repeat(6,1fr);
     background:rgba(17,20,22,.94); backdrop-filter:blur(18px); border-top:1px solid rgba(255,255,255,.08);
   }
   .nav-btn {
@@ -253,6 +253,36 @@
   .license-copy { max-height:170px; overflow:auto; padding:11px; border-radius:9px; background:#111416; color:#a9a399; font-size:10px; line-height:1.65; }
   .license-copy a { color:var(--gold); }
   .no-script { margin:20px; padding:16px; color:#fff; background:#862f2b; }
+  .ap-panel { display:flex; align-items:center; gap:14px; }
+  .ap-num { font:900 36px Georgia,serif; color:var(--gold); font-variant-numeric:tabular-nums; line-height:1; min-width:44px; text-align:center; }
+  .ap-meta { color:var(--muted); font-size:11px; line-height:1.65; }
+  .action-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; }
+  .action-chip {
+    border:1px solid #464844; background:#202426; color:#ded6c9; border-radius:10px; padding:9px 11px;
+    font-size:12px; cursor:pointer; touch-action:manipulation; transition:.15s;
+  }
+  .action-chip:hover { border-color:#6a6c66; }
+  .action-chip.done { color:#8fae9c; border-color:#365947; background:#16211c; }
+  .action-chip.empty { color:#7b7770; border-color:#2a2e2d; background:#151819; }
+  .action-chip.scene { box-shadow:inset 0 0 0 1px rgba(200,75,69,.55); }
+  .action-chip:disabled { opacity:.55; cursor:not-allowed; }
+  .log-list { margin:8px 0 0; padding:0; list-style:none; max-height:320px; overflow:auto; }
+  .log-item { padding:9px 2px; border-bottom:1px dashed rgba(255,255,255,.06); color:#b9b1a3; font-size:12px; line-height:1.65; }
+  .log-item.good { color:#9cc4ae; }
+  .log-item.warn { color:#d9b36c; }
+  .log-item.bad { color:#dd8983; }
+  .lead-card { margin-top:11px; padding:12px; border:1px dashed #5a4a24; border-radius:11px; background:rgba(212,169,95,.05); font-size:12.5px; line-height:1.7; color:#d3c9b7; }
+  .lead-card strong { color:var(--gold); }
+  .iv-head { display:flex; gap:13px; align-items:center; margin-top:6px; }
+  .iv-findings { margin-top:12px; }
+  .iv-clue { margin-top:9px; padding:11px; background:#15191b; border-left:3px solid var(--blue); border-radius:4px 10px 10px 4px; font-size:12.5px; line-height:1.7; color:#cfc7bb; }
+  .statement.lie-caught { border-left-color:var(--red); }
+  .statement.lie-caught .st-text { text-decoration:line-through; opacity:.6; }
+  .press-box { margin-top:12px; padding:12px; border:1px solid #71413e; background:#2e1c1b; border-radius:11px; font-size:12px; color:#e8c2be; line-height:1.7; }
+  .score-lines { margin:12px 0 0; padding:0; list-style:none; font-size:12px; color:#c8c0b3; }
+  .score-lines li { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px dashed rgba(255,255,255,.06); }
+  .mode-cards.three { grid-template-columns:1fr; }
+  .nav-btn { font-size:9.5px; }
   @media (min-width:720px) {
     main { padding:26px 24px 34px; }
     .fact-grid { grid-template-columns:repeat(4,1fr); }
@@ -293,8 +323,15 @@
     <section class="screen active" id="screen-brief" data-screen="brief">
       <div class="section-kicker">Case briefing</div>
       <h1 class="section-title">案情卷宗</h1>
-      <p class="section-sub">先掌握现场，再从有限的证据中还原唯一真相。</p>
+      <p class="section-sub">先掌握现场，再决定每一个行动点花在哪里。</p>
       <div id="briefContent"></div>
+    </section>
+
+    <section class="screen" id="screen-investigate" data-screen="investigate">
+      <div class="section-kicker">Field operations</div>
+      <h1 class="section-title">调查行动</h1>
+      <p class="section-sub">搜查、审问、化验、送检——行动点有限，证据要靠你亲手取得。</p>
+      <div id="investigateContent"></div>
     </section>
 
     <section class="screen" id="screen-suspects" data-screen="suspects">
@@ -306,8 +343,8 @@
 
     <section class="screen" id="screen-clues" data-screen="clues">
       <div class="section-kicker">Evidence room</div>
-      <h1 class="section-title">证据室</h1>
-      <p class="section-sub">逐条调取证据。越少取证就破案，结案评级越高。</p>
+      <h1 class="section-title">证据档案</h1>
+      <p class="section-sub">这里陈列你亲手取得的每一条证据。剩余行动点越多，结案评分越高。</p>
       <div class="clue-wrap" id="clueContent"></div>
     </section>
 
@@ -331,13 +368,17 @@
     <section class="screen" id="screen-accuse" data-screen="accuse">
       <div class="section-kicker">Final accusation</div>
       <h1 class="section-title">正式指认</h1>
-      <p class="section-sub">同时指出凶手、凶器与案发时间。三项必须全部正确。</p>
+      <p class="section-sub">同时指出凶手、凶器与案发时间（共犯案还须指出共犯）。判断动机可赢得加分。</p>
       <div class="card">
         <div class="accuse-illustration" aria-hidden="true">⚖️</div>
         <div class="form-grid three">
           <div class="field"><label for="whoSelect">谁是凶手</label><select id="whoSelect" data-testid="who-select"></select></div>
           <div class="field"><label for="weaponSelect">使用何物</label><select id="weaponSelect" data-testid="weapon-select"></select></div>
           <div class="field"><label for="timeSelect">何时作案</label><select id="timeSelect" data-testid="time-select"></select></div>
+        </div>
+        <div class="form-grid three" style="margin-top:13px">
+          <div class="field"><label for="motiveSelect">因何而杀（选填 · 答对 +150）</label><select id="motiveSelect" data-testid="motive-select"></select></div>
+          <div class="field" id="accompliceField" style="display:none"><label for="accompliceSelect">谁是共犯</label><select id="accompliceSelect" data-testid="accomplice-select"></select></div>
         </div>
         <button class="btn danger full" id="accuseButton" data-testid="accuse-button" style="margin-top:16px">提交指认</button>
         <div class="attempts" id="attemptsText">尚未提交指认</div>
@@ -347,6 +388,7 @@
 
   <nav class="bottom-nav" aria-label="游戏导航">
     <button class="nav-btn active" data-tab="brief" data-testid="tab-brief"><span class="nav-icon">📁</span><span>案情</span></button>
+    <button class="nav-btn" data-tab="investigate" data-testid="tab-investigate"><span class="nav-icon">🔦</span><span>行动</span></button>
     <button class="nav-btn" data-tab="suspects" data-testid="tab-suspects"><span class="nav-icon">👥</span><span>人物</span></button>
     <button class="nav-btn" data-tab="clues" data-testid="tab-clues"><span class="nav-icon">🔎</span><span>证据</span></button>
     <button class="nav-btn" data-tab="notes" data-testid="tab-notes"><span class="nav-icon">📝</span><span>笔记</span></button>
@@ -360,10 +402,11 @@
       <div><div class="section-kicker">New investigation</div><h2 id="startTitle">建立新案</h2></div>
       <button class="close-btn" id="startCloseButton" aria-label="关闭">×</button>
     </div>
-    <p>每个案件都先生成完整真相，再由程序验证公开证据只能导向一个答案。</p>
-    <div class="mode-cards">
-      <label class="mode-card"><input type="radio" name="caseMode" value="standard" checked><div class="mode-content"><div class="mode-name">标准案</div><div class="mode-desc">4 名嫌疑人、4 件疑似凶器；口供均为案发前后的真实片段。</div></div></label>
-      <label class="mode-card"><input type="radio" name="caseMode" value="liar"><div class="mode-content"><div class="mode-name">谎言案</div><div class="mode-desc">5 名嫌疑人、5 件疑似凶器；凶手会伪造案发时口供。</div></div></label>
+    <p>每个案件都先生成完整真相，再由程序验证证据只能导向一个答案。行动点有限：搜查、审问、化验、送检各花 1 点，花在哪里由你决定。</p>
+    <div class="mode-cards three">
+      <label class="mode-card"><input type="radio" name="caseMode" value="standard" checked><div class="mode-content"><div class="mode-name">标准案</div><div class="mode-desc">4 名嫌疑人、4 件疑似凶器；口供均为案发前后的真实片段。适合熟悉调查节奏。</div></div></label>
+      <label class="mode-card"><input type="radio" name="caseMode" value="liar"><div class="mode-content"><div class="mode-name">谎言案</div><div class="mode-desc">5 名嫌疑人、5 件疑似凶器；凶手伪造了案发时口供。找到旁证即可当面戳穿（+100）。</div></div></label>
+      <label class="mode-card"><input type="radio" name="caseMode" value="accomplice"><div class="mode-content"><div class="mode-name">共犯案</div><div class="mode-desc">6 名嫌疑人；凶手另有共犯协助。指认时须同时锁定凶手与共犯（+250）。</div></div></label>
     </div>
     <div class="field"><label for="seedInput">案件编号（留空则随机）</label><input id="seedInput" data-testid="seed-input" maxlength="28" placeholder="例如 WUCHENG-0715"></div>
     <button class="btn primary full" id="startCaseButton" data-testid="start-case-button" style="margin-top:14px">开始调查</button>
@@ -377,7 +420,7 @@
 <div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="modal">
     <div class="modal-head"><div><div class="section-kicker">About</div><h2 id="aboutTitle">关于《雾城档案》</h2></div><button class="close-btn" data-close="aboutModal" aria-label="关闭">×</button></div>
-    <p>这是一款无需联网的随机文字推理游戏。它借鉴 Mystery-o-matic 的“先生成真相、再给出线索、最后组合指认”思路，以纯 JavaScript 重新实现，适合直接保存在手机浏览器中游玩。</p>
+    <p>这是一款无需联网的随机文字推理游戏。每局先生成完整真相，再由你亲手调查取证：搜查现场、审问关系人、化验物证、送交技术科——行动点有限，错误指认还会惊动真凶。它借鉴 Mystery-o-matic 的案件生成思路，以纯 JavaScript 重新实现，适合直接保存在手机浏览器中游玩。</p>
     <div class="license-copy">Inspired by <a href="https://github.com/mystery-o-matic/mystery-o-matic.github.io" target="_blank" rel="noopener">mystery-o-matic</a>。本程序按 GNU Affero General Public License v3.0 or later 发布；允许使用、研究和修改，但分发修改版或通过网络提供服务时应按许可证提供相应源码并保留声明。<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">查看许可证全文</a>。</div>
   </div>
 </div>
@@ -390,16 +433,24 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="interrogateModal" role="dialog" aria-modal="true" aria-labelledby="interrogateTitle">
+  <div class="modal">
+    <div class="modal-head"><div><div class="section-kicker">Interrogation</div><h2 id="interrogateTitle">审讯室</h2></div><button class="close-btn" data-close="interrogateModal" aria-label="关闭">×</button></div>
+    <div id="interrogateBody"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
 (() => {
 // CORE_ENGINE_START
-const ENGINE_VERSION = "1.0.0";
+const ENGINE_VERSION = "2.0.0";
 const CASE_MODES = {
-  standard: { id:"standard", name:"标准案", castCount:5, weaponCount:4, timeCount:4, allowedPeople:2, hasLie:false },
-  liar: { id:"liar", name:"谎言案", castCount:6, weaponCount:5, timeCount:5, allowedPeople:3, hasLie:true }
+  standard: { id:"standard", name:"标准案", castCount:5, weaponCount:4, timeCount:4, allowedPeople:2, hasLie:false, hasAccomplice:false },
+  liar: { id:"liar", name:"谎言案", castCount:6, weaponCount:5, timeCount:5, allowedPeople:3, hasLie:true, hasAccomplice:false },
+  accomplice: { id:"accomplice", name:"共犯案", castCount:7, weaponCount:4, timeCount:4, allowedPeople:3, hasLie:false, hasAccomplice:true }
 };
 
 const SCENARIOS = [
@@ -460,11 +511,35 @@ const RELATIONS = [
   "同住一栋楼的邻居","不久前才结识的访客","死者的远房亲戚","曾在死者手下做事","同行里的老对手",
   "死者的旧日恋人","替死者打理过账目的人"
 ];
-const FRICTIONS = [
-  "两周前因一笔说不清的账目当众争执过","近来往来极少，见面时总是沉默以对","私下里抱怨过死者夺走了本该属于自己的机会",
-  "上个月才和死者勉强和解了一桩旧怨","似乎被死者攥着某个不愿外传的把柄","最近频繁出入死者的住处，说不清缘由",
-  "在死者面前从不掩饰那份厌恶","声称与此事毫不相干，却是最早赶到现场的人","半年前的一封信让两人彻底翻了脸",
-  "曾替死者顶下一件麻烦，事后却只字不提"
+// 动机池：每名嫌疑人分得一个互不相同的动机方向；凶手的动机会在现场留下指向性遗留物
+const MOTIVES = [
+  {id:"money", name:"钱财纠葛",
+    sceneHint:"死者手边散着半张被撕碎的借据，金额一栏被指甲反复划过，纸面都起了毛边。",
+    frictions:["和死者之间有一笔始终没能算清的账","曾把大半积蓄押进死者牵头的一桩生意","上个月刚被死者当众催讨过一笔旧债"]},
+  {id:"grudge", name:"积怨报复",
+    sceneHint:"一张多年前的合影被人狠狠折过，折痕不偏不倚压在死者身旁那张脸上。",
+    frictions:["多年前被死者断送过一次关键的前程","始终认定当年那场事故与死者脱不了干系","与死者的旧怨在圈子里几乎人尽皆知"]},
+  {id:"secret", name:"灭口封声",
+    sceneHint:"死者贴身的记事本被撕去了整整三页，残存的半页上只剩一个没写完的人名。",
+    frictions:["有个不能见光的秘密恰好握在死者手里","近来总在打听死者到底跟谁谈过话","被死者暗示过“有些事迟早要说出去”"]},
+  {id:"love", name:"情感纠葛",
+    sceneHint:"死者衣袋里有一封写了一半的信，开头的称呼被墨水反复涂改了三次。",
+    frictions:["与死者之间有一段没能善终的旧情","因为一个共同在意的人与死者屡生龃龉","收到过死者退回的一件贴身旧物"]},
+  {id:"position", name:"利益之争",
+    sceneHint:"一份任命草案从死者掌心滑落，名单上死者的名字被红笔圈了又圈。",
+    frictions:["正与死者竞争同一个再无第二次的位置","经手的项目刚被死者出面否掉","一直觉得死者挡了自己往上走的路"]},
+  {id:"cover", name:"掩盖旧案",
+    sceneHint:"现场角落有一小撮烧剩的纸灰，残角上还辨得出一枚多年前的旧日期。",
+    frictions:["多年前的一桩旧事最近被死者重新翻起","名字出现在死者近来调阅的一份旧档案里","曾恳求死者“让过去的事就留在过去”"]}
+];
+
+// 共犯特征线索池：依据在场者的外形标签收敛出协助作案者
+const ACC_TRAITS = [
+  {key:"gender", text:{"男":"现场的第二组痕迹显示：协助作案的是一名男性。","女":"现场的第二组痕迹显示：协助作案的是一名女性。"}},
+  {key:"glasses", yes:"有目击者瞥见共犯镜片上的一闪反光——共犯平日戴眼镜。", no:"多名目击者确认：共犯没有戴眼镜。"},
+  {key:"hat", yes:"共犯离开时刻意压低了帽檐——那晚共犯戴着帽子。", no:"从走廊镜面的残影看，共犯没有戴任何帽子。"},
+  {key:"tall", yes:"监控残片的身高比对表明，共犯身形明显偏高。", no:"监控残片的身高比对表明，共犯身形并不高。"},
+  {key:"left", yes:"第二组痕迹的施力方向表明，共犯惯用左手。", no:"第二组痕迹的施力方向表明，共犯惯用右手。"}
 ];
 const DEMEANORS = [
   "回答时始终盯着自己的手","语速比常人快，反复强调时间","被问到关键处便低头整理衣角",
@@ -745,6 +820,132 @@ function buildLogicClues(caseData,rng,config) {
   return selected;
 }
 
+function assignClueSources(caseData) {
+  caseData.clues.forEach(clue => {
+    switch (clue.type) {
+      case "personIn": case "weaponIn": case "timeIn":
+        clue.source = {kind:"initial"}; break;
+      case "notPW": case "notWeapon":
+        clue.source = {kind:"weapon", id:clue.args.weaponId}; break;
+      case "notPT": case "notPerson":
+        clue.source = {kind:"person", id:clue.args.personId}; break;
+      case "notWT":
+        clue.source = {kind:"room", id:caseData.weaponRooms[clue.args.weaponId]}; break;
+      case "notTime": default:
+        clue.source = {kind:"tech"}; break;
+    }
+  });
+}
+
+function solveWithClues(caseData, ids) {
+  const set = new Set(ids || []);
+  return caseData.clues.filter(clue => set.has(clue.id)).reduce(
+    (candidates,clue) => candidates.filter(candidate => clueAllows(clue,candidate,caseData)),
+    allCandidates(caseData)
+  );
+}
+
+function redundantClueIds(caseData, excluded) {
+  const banned = new Set(excluded || []);
+  const active = caseData.clues.filter(clue => !banned.has(clue.id));
+  const truth = truthCandidate(caseData);
+  const out = [];
+  active.forEach(clue => {
+    const rest = active.filter(item => item.id!==clue.id);
+    const left = rest.reduce(
+      (candidates,item) => candidates.filter(candidate => clueAllows(item,candidate,caseData)),
+      allCandidates(caseData)
+    );
+    if (left.length===1 && sameCandidate(left[0],truth)) out.push(clue.id);
+  });
+  return out;
+}
+
+function accClueMatches(caseData, clue, personId) {
+  if (clue.kind==="exclude") return clue.personId!==personId;
+  const acc = findPerson(caseData,caseData.truth.accompliceId);
+  const person = findPerson(caseData,personId);
+  if (clue.key==="gender") return person.gender===acc.gender;
+  return person.tags[clue.key]===acc.tags[clue.key];
+}
+
+function buildAccompliceClues(caseData, rng) {
+  const killerId = caseData.truth.killerId;
+  const accId = caseData.truth.accompliceId;
+  const acc = findPerson(caseData,accId);
+  let current = caseData.suspectIds.slice();
+  const clues = [];
+  const traitPool = rng.shuffle(ACC_TRAITS.slice());
+  const excludePool = rng.shuffle(caseData.suspectIds.filter(id => id!==killerId && id!==accId));
+  const remainingTargets = () => current.filter(id => id!==killerId);
+  while (remainingTargets().length>1) {
+    let applied = false;
+    while (traitPool.length) {
+      const trait = traitPool.shift();
+      const next = current.filter(id => {
+        const person = findPerson(caseData,id);
+        return trait.key==="gender" ? person.gender===acc.gender : person.tags[trait.key]===acc.tags[trait.key];
+      });
+      if (next.length<current.length) {
+        const text = trait.key==="gender" ? trait.text[acc.gender] : (acc.tags[trait.key] ? trait.yes : trait.no);
+        clues.push({id:"", kind:"trait", key:trait.key, text, badge:"共犯痕迹", source:null});
+        current = next; applied = true; break;
+      }
+    }
+    if (applied) continue;
+    if (!excludePool.length) break;
+    const outId = excludePool.shift();
+    if (!current.includes(outId)) continue;
+    const person = findPerson(caseData,outId);
+    clues.push({id:"", kind:"exclude", personId:outId, badge:"共犯排除",
+      text:person.name + " 当晚全程与至少两名在场者同处，行动路线完整可查——可以排除其协助作案的可能。", source:null});
+    current = current.filter(id => id!==outId);
+  }
+  const finals = remainingTargets();
+  if (finals.length!==1 || finals[0]!==accId) throw new Error("共犯线索无法收敛");
+  let traitSeen = 0, alt = 0;
+  clues.forEach(clue => {
+    if (clue.kind==="exclude") { clue.source = {kind:"person", id:clue.personId}; return; }
+    traitSeen += 1;
+    if (traitSeen===1) clue.source = {kind:"initial"};
+    else clue.source = (alt++ % 2===0) ? {kind:"room", id:caseData.truth.room} : {kind:"tech"};
+  });
+  clues.forEach((clue,index) => { clue.id = "A" + String(index+1).padStart(2,"0"); });
+  return clues;
+}
+
+function buildLeads(caseData) {
+  const leads = [];
+  const motive = MOTIVES.find(item => item.id===caseData.truth.motiveId);
+  leads.push({
+    id:"L-MOTIVE", kind:"motive", room:caseData.truth.room, title:"现场遗留物",
+    text:motive.sceneHint,
+    note:"这件遗留物暗示了凶手的动机方向——想想它与哪位关系人的处境格外吻合。"
+  });
+  if (caseData.mode==="liar") {
+    const killer = findPerson(caseData,caseData.truth.killerId);
+    const lie = caseData.statements.find(statement => statement.isLie);
+    leads.push({
+      id:"L-LIE", kind:"lie", room:lie.claimedRoom, personId:killer.id, title:"口供缺口",
+      text:"你逐一核对了案发时段确实待在" + lie.claimedRoom + "的每一个人：没有任何人见过 " + killer.name + "。声称当时身在此处的那份口供，出现了无法解释的缺口。",
+      note:"下次审问对方时，可以当面出示这条旁证并施压。"
+    });
+  }
+  return leads;
+}
+
+function computeApBudget(caseData) {
+  const keys = new Set();
+  const collect = clue => {
+    if (clue.source && clue.source.kind!=="initial") keys.add(clue.source.kind + ":" + (clue.source.id || ""));
+  };
+  caseData.clues.forEach(collect);
+  (caseData.accompliceClues || []).forEach(collect);
+  let budget = keys.size + 3;
+  if (caseData.mode!=="standard") budget += 1;
+  return Math.max(6, Math.min(14, budget));
+}
+
 function generateCase(seedValue,modeValue) {
   const seed = normalizeSeed(seedValue);
   const mode = CASE_MODES[modeValue] ? modeValue : "standard";
@@ -758,6 +959,7 @@ function generateCase(seedValue,modeValue) {
   const victim = rng.pick(people);
   const suspects = people.filter(person => person.id!==victim.id);
   const killer = rng.pick(suspects);
+  const accomplice = config.hasAccomplice ? rng.pick(suspects.filter(person => person.id!==killer.id)) : null;
   const weapons = rng.sample(WEAPONS,config.weaponCount).map(weapon => Object.assign({},weapon));
   const murderWeapon = rng.pick(weapons);
   const times = Array.from({length:config.timeCount},(_,i) => timeText(scenario.start+i*15));
@@ -798,15 +1000,20 @@ function generateCase(seedValue,modeValue) {
     };
   });
 
-  // 关系人小传：关系 + 摩擦 + 神态，均为氛围文本，随机但不指向凶手
+  // 动机：每名嫌疑人分得一个互不相同的动机方向；凶手的动机会在案发现场留下暗示
+  const motiveDeck = rng.shuffle(MOTIVES.map(item => item.id));
+  const motiveMap = {};
+  suspects.forEach((person,index) => { motiveMap[person.id] = motiveDeck[index % motiveDeck.length]; });
+
+  // 关系人小传：关系 + 摩擦（摩擦文本与其动机方向吻合）+ 神态
   const relationPool = rng.shuffle(RELATIONS);
-  const frictionPool = rng.shuffle(FRICTIONS);
   const demeanorPool = rng.shuffle(DEMEANORS);
   const dossiers = {};
   suspects.forEach((person,index) => {
+    const motive = MOTIVES.find(item => item.id===motiveMap[person.id]);
     dossiers[person.id] = {
       relation:relationPool[index % relationPool.length],
-      friction:frictionPool[index % frictionPool.length],
+      friction:rng.pick(motive.frictions),
       demeanor:demeanorPool[index % demeanorPool.length]
     };
   });
@@ -818,11 +1025,19 @@ function generateCase(seedValue,modeValue) {
       lead:scenario.lead,synopsis:scenario.synopsis,victimRole:scenario.victimRole,weather:scenario.weather
     },
     people,suspectIds:suspects.map(person => person.id),victimId:victim.id,
-    weapons,times,timeline,weaponRooms,statements,dossiers,discoveryTime,
-    truth:{killerId:killer.id,weaponId:murderWeapon.id,time:murderTime,room:crimeRoom},
-    clues:[]
+    weapons,times,timeline,weaponRooms,statements,dossiers,discoveryTime,motiveMap,
+    truth:{
+      killerId:killer.id,weaponId:murderWeapon.id,time:murderTime,room:crimeRoom,
+      motiveId:motiveMap[killer.id],
+      accompliceId:accomplice ? accomplice.id : ""
+    },
+    clues:[],accompliceClues:[],leads:[],apBudget:0
   };
   caseData.clues = buildLogicClues(caseData,rng,config);
+  assignClueSources(caseData);
+  if (config.hasAccomplice) caseData.accompliceClues = buildAccompliceClues(caseData,rng);
+  caseData.leads = buildLeads(caseData);
+  caseData.apBudget = computeApBudget(caseData);
   caseData.solutionTrace = caseData.clues.map(clue => ({
     id:clue.id,text:clue.solution,before:clue.before,after:clue.after
   }));
@@ -842,26 +1057,52 @@ function validateCase(caseData) {
   if (answers.length!==1 || !sameCandidate(answers[0],truth)) return false;
   const lieCount = caseData.statements.filter(statement => statement.isLie).length;
   if (caseData.mode==="liar" && lieCount!==1) return false;
-  if (caseData.mode==="standard" && lieCount!==0) return false;
+  if (caseData.mode!=="liar" && lieCount!==0) return false;
+  // v2：来源、动机、行动点预算
+  if (!caseData.clues.every(clue => clue.source && clue.source.kind)) return false;
+  if (!caseData.truth.motiveId || !MOTIVES.some(item => item.id===caseData.truth.motiveId)) return false;
+  const motiveValues = caseData.suspectIds.map(id => caseData.motiveMap[id]);
+  if (motiveValues.some(value => !value)) return false;
+  if (new Set(motiveValues).size!==motiveValues.length) return false;
+  if (!caseData.apBudget || caseData.apBudget<4) return false;
+  if (!Array.isArray(caseData.leads) || !caseData.leads.some(lead => lead.kind==="motive")) return false;
+  if (caseData.mode==="liar" && !caseData.leads.some(lead => lead.kind==="lie")) return false;
+  // v2：共犯线索必须唯一收敛
+  if (caseData.mode==="accomplice") {
+    const accId = caseData.truth.accompliceId;
+    if (!accId || accId===caseData.truth.killerId || !caseData.suspectIds.includes(accId)) return false;
+    if (!Array.isArray(caseData.accompliceClues) || !caseData.accompliceClues.length) return false;
+    let pool = caseData.suspectIds.slice();
+    caseData.accompliceClues.forEach(clue => {
+      pool = pool.filter(id => accClueMatches(caseData,clue,id));
+    });
+    const finals = pool.filter(id => id!==caseData.truth.killerId);
+    if (finals.length!==1 || finals[0]!==accId) return false;
+  } else if (caseData.truth.accompliceId) return false;
   return true;
 }
 
 function scoreResult(input) {
   if (!input || !input.solved || input.revealedSolution) return 0;
-  const total = Math.max(1,Math.floor(input.total)||1);
-  const revealed = Math.max(1,Math.min(Math.floor(input.revealed)||1,total));
+  const budget = Math.max(1,Math.floor(input.apBudget)||1);
+  const apLeft = Math.max(0,Math.min(Math.floor(input.apLeft)||0,budget));
   const attempts = Math.max(0,Math.floor(input.attempts)||0);
-  const modeBonus = input.mode==="liar" ? 200 : 0;
-  const raw = 1000 + modeBonus - (revealed-1)*60 - attempts*130;
+  const modeBonus = input.mode==="liar" ? 200 : (input.mode==="accomplice" ? 250 : 0);
+  const extras = (input.motiveCorrect ? 150 : 0) + (input.lieCaught ? 100 : 0);
+  const raw = 700 + modeBonus + apLeft*45 - attempts*130 + extras;
   return Math.max(50,Math.round(raw));
 }
 
 window.MysteryGame = {
   version:ENGINE_VERSION,
   modes:CASE_MODES,
+  motives:MOTIVES,
   generateCase,
   validateCase,
   solveCandidates,
+  solveWithClues,
+  redundantClueIds,
+  accClueMatches,
   clueAllows,
   normalizeSeed,
   scoreResult,
@@ -871,7 +1112,7 @@ window.MysteryGame = {
 // CORE_ENGINE_END
 
 // APP_START
-const ACTIVE_KEY = "fog_city_active_case_v1";
+const ACTIVE_KEY = "fog_city_active_case_v2";
 const $ = selector => document.querySelector(selector);
 let caseData = null;
 let progress = null;
@@ -884,22 +1125,35 @@ function escapeHtml(value) {
 }
 
 function progressKey(seed,mode) {
-  return "fog_city_progress_v1_" + encodeURIComponent(seed + "|" + mode);
+  return "fog_city_progress_v2_" + encodeURIComponent(seed + "|" + mode);
+}
+
+function initialLogicIds() {
+  return caseData.clues.filter(clue => clue.source.kind==="initial").map(clue => clue.id);
+}
+function initialAccIds() {
+  return (caseData.accompliceClues||[]).filter(clue => clue.source.kind==="initial").map(clue => clue.id);
 }
 
 function defaultProgress() {
   return {
     engineVersion:ENGINE_VERSION,
     activeTab:"brief",
-    revealed:1,
-    currentClue:0,
+    revealedIds:initialLogicIds(),
+    accRevealedIds:initialAccIds(),
+    viewIndex:0,
     crossed:[],
-    eliminated:{person:[],weapon:[],time:[]},
+    eliminated:{person:[],weapon:[],time:[],accomplice:[]},
     notes:"",
     attempts:0,
     solved:false,
     revealedSolution:false,
-    accusation:{personId:"",weaponId:"",time:""}
+    motiveCorrect:false,
+    accusation:{personId:"",weaponId:"",time:"",motiveId:"",accompliceId:""},
+    ap:caseData.apBudget,
+    searched:[], interrogated:[], analyzed:[], techDone:false,
+    destroyed:[], lockedRooms:[], leadsFound:[], lieCaught:false, firedEvents:[],
+    log:[{tone:"info", text:"专案组成立。初步勘验报告在案：模糊影像、创口复核与死亡窗口已列入证据档案。你共有 "+caseData.apBudget+" 个行动点，每次搜查、审问、化验或送检各消耗 1 点。"}]
   };
 }
 
@@ -907,13 +1161,22 @@ function sanitizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || saved.engineVersion!==ENGINE_VERSION) return base;
   const merged = Object.assign(base,saved);
-  merged.revealed = Math.max(1,Math.min(Number(merged.revealed)||1,caseData.clues.length));
-  merged.currentClue = Math.max(0,Math.min(Number(merged.currentClue)||0,merged.revealed-1));
+  const clueIds = new Set(caseData.clues.map(clue => clue.id));
+  const accIds = new Set((caseData.accompliceClues||[]).map(clue => clue.id));
+  merged.revealedIds = Array.isArray(merged.revealedIds) ? merged.revealedIds.filter(id => clueIds.has(id)) : initialLogicIds();
+  initialLogicIds().forEach(id => { if (!merged.revealedIds.includes(id)) merged.revealedIds.unshift(id); });
+  merged.accRevealedIds = Array.isArray(merged.accRevealedIds) ? merged.accRevealedIds.filter(id => accIds.has(id)) : initialAccIds();
+  merged.viewIndex = Math.max(0,Math.min(Number(merged.viewIndex)||0,merged.revealedIds.length+merged.accRevealedIds.length-1));
   merged.crossed = Array.isArray(merged.crossed) ? merged.crossed : [];
   merged.eliminated = merged.eliminated || base.eliminated;
-  ["person","weapon","time"].forEach(key => {
+  ["person","weapon","time","accomplice"].forEach(key => {
     merged.eliminated[key] = Array.isArray(merged.eliminated[key]) ? merged.eliminated[key] : [];
   });
+  ["searched","interrogated","analyzed","destroyed","lockedRooms","leadsFound","firedEvents"].forEach(key => {
+    merged[key] = Array.isArray(merged[key]) ? merged[key] : [];
+  });
+  merged.log = Array.isArray(merged.log) ? merged.log : base.log;
+  merged.ap = Math.max(0,Math.min(Number(merged.ap)||0,caseData.apBudget));
   merged.accusation = Object.assign(base.accusation,merged.accusation || {});
   return merged;
 }
@@ -970,8 +1233,13 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"),1800);
 }
 
+function addLog(tone,text) {
+  progress.log.push({tone,text});
+  if (progress.log.length>60) progress.log.shift();
+}
+
 function remainingCandidates() {
-  return caseData ? MysteryGame.solveCandidates(caseData,progress.revealed) : [];
+  return caseData ? MysteryGame.solveWithClues(caseData,progress.revealedIds) : [];
 }
 
 function confidencePercent() {
@@ -982,13 +1250,194 @@ function confidencePercent() {
   return Math.round((1-(remaining-1)/(total-1))*100);
 }
 
+// ---------- 调查行动 ----------
+
+function sourceMatches(source,kind,id) {
+  if (!source || source.kind!==kind) return false;
+  if (kind==="room"||kind==="person"||kind==="weapon") return source.id===id;
+  return true;
+}
+
+function targetFindings(kind,id) {
+  return {
+    clues:caseData.clues.filter(clue => sourceMatches(clue.source,kind,id)),
+    acc:(caseData.accompliceClues||[]).filter(clue => sourceMatches(clue.source,kind,id)),
+    leads:kind==="room" ? caseData.leads.filter(lead => lead.room===id) : []
+  };
+}
+
+function sourceLabel(source) {
+  if (!source) return "档案室";
+  if (source.kind==="room") return "「"+source.id+"」";
+  if (source.kind==="person") {
+    const person = MysteryGame.findPerson(caseData,source.id);
+    return "对"+(person?person.name:"关系人")+"的问询";
+  }
+  if (source.kind==="weapon") {
+    const weapon = MysteryGame.findWeapon(caseData,source.id);
+    return (weapon?weapon.name:"物证")+"的化验";
+  }
+  return "技术科";
+}
+
+function actionsBlocked() {
+  return progress.solved || progress.revealedSolution;
+}
+
+function trySpendAp() {
+  if (actionsBlocked()) { showToast("案件已终结，无法继续行动"); return false; }
+  if (progress.ap<=0) { showToast("行动点已耗尽——只能凭现有证据指认了"); return false; }
+  progress.ap -= 1;
+  runPressureEvents();
+  return true;
+}
+
+function runPressureEvents() {
+  const budget = caseData.apBudget;
+  const half = Math.floor(budget/2);
+  const quarter = Math.max(1,Math.floor(budget/4));
+  if (progress.ap===half && !progress.firedEvents.includes("half")) {
+    progress.firedEvents.push("half");
+    addLog("warn","上级来电：媒体已经守在了局门口。行动点过半，抓紧收网。");
+    showToast("⚠ 上级催办：行动点已过半");
+  }
+  if (progress.ap===quarter && !progress.firedEvents.includes("sabotage")) {
+    progress.firedEvents.push("sabotage");
+    // 只封锁“不再藏有未取证据”的房间：加分疑点可能被烧掉，但核心证据链绝不受损
+    const lockable = caseData.scenario.rooms.filter(room => {
+      if (progress.searched.includes(room) || progress.lockedRooms.includes(room)) return false;
+      const findings = targetFindings("room",room);
+      if (findings.clues.some(clue => !progress.revealedIds.includes(clue.id))) return false;
+      if (findings.acc.some(clue => !progress.accRevealedIds.includes(clue.id))) return false;
+      return true;
+    });
+    if (lockable.length) {
+      const room = lockable[hashSeed(caseData.seed+"|sabotage") % lockable.length];
+      progress.lockedRooms.push(room);
+      const burned = caseData.leads.filter(lead => lead.room===room && !progress.leadsFound.includes(lead.id));
+      addLog("bad","深夜警讯：「"+room+"」起了一场蹊跷的小火。等警员赶到时，现场已被彻底破坏——那里再也搜不出任何东西了。"+(burned.length?"某些本可发现的疑点，随之化为了灰烬。":""));
+      showToast("🔥 「"+room+"」被人纵火破坏");
+    } else {
+      addLog("warn","档案室发现有人擅闯未遂的痕迹。对方开始狗急跳墙了——抓紧收网。");
+    }
+  }
+}
+
+function revealFindings(kind,id) {
+  const findings = targetFindings(kind,id);
+  let got = 0, destroyedHit = 0;
+  const gained = [];
+  findings.clues.forEach(clue => {
+    if (progress.destroyed.includes(clue.id)) { destroyedHit += 1; return; }
+    if (!progress.revealedIds.includes(clue.id)) { progress.revealedIds.push(clue.id); got += 1; gained.push(clue.title); }
+  });
+  findings.acc.forEach(clue => {
+    if (!progress.accRevealedIds.includes(clue.id)) { progress.accRevealedIds.push(clue.id); got += 1; gained.push("共犯痕迹"); }
+  });
+  findings.leads.forEach(lead => {
+    if (!progress.leadsFound.includes(lead.id)) { progress.leadsFound.push(lead.id); got += 1; gained.push(lead.title); }
+  });
+  return {got,destroyedHit,gained};
+}
+
+function searchRoom(room) {
+  if (progress.lockedRooms.includes(room)) { showToast("「"+room+"」已被纵火破坏，无法搜查"); return; }
+  if (progress.searched.includes(room)) { showToast("这里已经搜查过了"); return; }
+  if (!trySpendAp()) return;
+  progress.searched.push(room);
+  const result = revealFindings("room",room);
+  if (result.got>0) {
+    addLog("good","搜查「"+room+"」：获得 "+result.got+" 条发现（"+result.gained.join("、")+"）。");
+    showToast("🔦 搜查有获："+result.got+" 条发现");
+  } else {
+    addLog("info","搜查「"+room+"」：翻遍每个角落，没有值得记录的发现。");
+    showToast("搜查「"+room+"」：一无所获");
+  }
+  if (result.destroyedHit>0) addLog("bad","「"+room+"」里本该有一份记录，但它已被人抢先销毁。");
+  saveProgress();
+  renderAll();
+}
+
+function analyzeWeapon(weaponId) {
+  if (progress.analyzed.includes(weaponId)) { showToast("这件物证已经化验过了"); return; }
+  if (!trySpendAp()) return;
+  progress.analyzed.push(weaponId);
+  const weapon = MysteryGame.findWeapon(caseData,weaponId);
+  const result = revealFindings("weapon",weaponId);
+  if (result.got>0) {
+    addLog("good","化验「"+weapon.name+"」（"+weapon.trace+"）：出具 "+result.got+" 份报告。");
+    showToast("🧪 化验完成："+result.got+" 份报告");
+  } else {
+    addLog("info","化验「"+weapon.name+"」：报告没有发现新的排除依据。");
+    showToast("化验「"+weapon.name+"」：无新发现");
+  }
+  if (result.destroyedHit>0) addLog("bad","这件物证的部分检材已被人调换，一份报告作废。");
+  saveProgress();
+  renderAll();
+}
+
+function techReview() {
+  if (progress.techDone) { showToast("技术科已经复核过了"); return; }
+  if (!trySpendAp()) return;
+  progress.techDone = true;
+  const result = revealFindings("tech","");
+  if (result.got>0) {
+    addLog("good","技术科复核设备时钟与痕迹比对：出具 "+result.got+" 份报告。");
+    showToast("📡 技术科复核："+result.got+" 份报告");
+  } else {
+    addLog("info","技术科复核完毕：没有新的技术性发现。");
+    showToast("技术科复核：无新发现");
+  }
+  saveProgress();
+  renderAll();
+}
+
+function beginInterrogation(personId) {
+  const person = MysteryGame.findPerson(caseData,personId);
+  if (!person || personId===caseData.victimId) return;
+  const first = !progress.interrogated.includes(personId);
+  if (first) {
+    if (!trySpendAp()) return;
+    progress.interrogated.push(personId);
+    const result = revealFindings("person",personId);
+    if (result.got>0) addLog("good","审问 "+person.name+"：口供之外，还带出了 "+result.got+" 条可查证的说法。");
+    else addLog("info","审问 "+person.name+"：对方言辞谨慎，没有给出新的可查证说法。");
+    if (result.destroyedHit>0) addLog("bad",person.name+" 提到的一份记录已被人抢先处理掉了。");
+    saveProgress();
+  }
+  renderInterrogation(personId);
+  openModal("interrogateModal");
+  renderInvestigate();
+  renderSuspects();
+  renderBrief();
+}
+
+function pressLie(personId) {
+  const lead = caseData.leads.find(item => item.kind==="lie");
+  if (!lead || lead.personId!==personId || !progress.leadsFound.includes(lead.id) || progress.lieCaught) return;
+  progress.lieCaught = true;
+  const person = MysteryGame.findPerson(caseData,personId);
+  addLog("good","你把旁证拍在桌上。"+person.name+" 的口供被当场戳穿，再也无法自圆其说。（结案时 +100 分）");
+  showToast("💥 谎言被戳穿");
+  saveProgress();
+  renderInterrogation(personId);
+  renderSuspects();
+}
+
+// ---------- 渲染 ----------
+
 function openingNote() {
   const victim = MysteryGame.findPerson(caseData,caseData.victimId);
   const n = caseData.suspectIds.length;
   return "雾城的雨还没停。" + caseData.scenario.district + "，" + caseData.scenario.weather + "。" +
     "死者是" + caseData.scenario.victimRole + victim.name + "，" + victim.age + "岁，生前的职业是" + victim.job + "。" +
-    "此刻能被列入调查范围的，只有当晚留在现场的 " + n + " 个人——他们各有各的说法，也各有各不愿提起的过往。" +
-    "真相只有一个，它就藏在这些人给出的证据缝隙里。";
+    "此刻能被列入调查范围的，只有当晚留在现场的 " + n + " 个人。行动点有限，去哪儿搜、审谁、验什么，都由你决定。";
+}
+
+function modeRuleNote() {
+  if (caseData.mode==="liar") return "本案规则：案发时的口供里恰好有一份由凶手伪造，其余人所言属实。找到旁证即可当面戳穿。";
+  if (caseData.mode==="accomplice") return "本案规则：凶手另有一名共犯协助。指认时须同时指出凶手与共犯——共犯不是动手之人。";
+  return "本案规则：所有口供均为案发前后的真实片段，但口供不能代替客观证据。";
 }
 
 function renderBrief() {
@@ -1000,7 +1449,8 @@ function renderBrief() {
     ["死者",victim.name+"｜"+victim.job],
     ["案发地点",truthRoom],
     ["死亡窗口",caseData.times[0]+"—"+caseData.times[caseData.times.length-1]],
-    ["调查模式",caseData.modeName]
+    ["调查模式",caseData.modeName],
+    ["剩余行动点",progress.ap+" / "+caseData.apBudget]
   ];
   $("#briefContent").innerHTML =
     '<div class="card case-hero">' +
@@ -1017,35 +1467,87 @@ function renderBrief() {
     '<div class="card story-card">' +
       '<h2 class="card-title">案卷摘要</h2>' +
       '<p class="story-text">'+escapeHtml(caseData.scenario.synopsis)+'</p>' +
-      '<p class="story-text">'+escapeHtml(caseData.scenario.lead)+'</p>' +
+      '<p class="story-text"><strong style="color:var(--gold)">'+escapeHtml(modeRuleNote())+'</strong></p>' +
       '<p class="story-lead">'+escapeHtml(openingNote())+'</p>' +
     '</div>' +
     '<div class="card">' +
-      '<div class="progress-head"><div><h2 class="card-title">推理进度</h2><p class="card-desc">已调取 '+progress.revealed+' / '+caseData.clues.length+' 条证据</p></div>' +
+      '<div class="progress-head"><div><h2 class="card-title">推理进度</h2><p class="card-desc">已入档 '+progress.revealedIds.length+' / '+caseData.clues.length+' 条逻辑证据'+(progress.destroyed.length?'（'+progress.destroyed.length+' 条已被毁）':'')+'</p></div>' +
       '<div class="meter-label">'+remaining+' 个可行组合</div></div>' +
       '<div class="meter" aria-label="推理进度 '+percent+'%"><span style="width:'+percent+'%"></span></div>' +
       '<div class="button-row">' +
-        '<button class="btn primary" data-action="next-clue" data-testid="brief-next-clue" '+(progress.revealed>=caseData.clues.length?'disabled':'')+'>'+
-          (progress.revealed>=caseData.clues.length?'证据已全部调取':'调取下一条证据')+
-        '</button>' +
+        '<button class="btn primary" data-action="goto-investigate" data-testid="brief-goto-investigate">展开调查行动</button>' +
         '<button class="btn ghost" data-action="goto-accuse">前往指认</button>' +
       '</div>' +
     '</div>' +
-    '<div class="card"><h2 class="card-title">现场区域</h2><p class="card-desc">红色标记为发现死者的地点。</p><div class="rooms">' +
+    '<div class="card"><h2 class="card-title">现场区域</h2><p class="card-desc">红色标记为发现死者的地点。搜查它往往会有意想不到的收获。</p><div class="rooms">' +
       caseData.scenario.rooms.map(room => '<span class="room-pill '+(room===truthRoom?'scene':'')+'">'+escapeHtml(room)+'</span>').join("") +
     '</div></div>';
+}
+
+function renderInvestigate() {
+  const budget = caseData.apBudget;
+  const percent = Math.round(progress.ap/budget*100);
+  const blocked = actionsBlocked();
+  const noAp = progress.ap<=0;
+  const chipDisabled = blocked||noAp;
+  const roomChips = caseData.scenario.rooms.map(room => {
+    const done = progress.searched.includes(room);
+    const locked = progress.lockedRooms.includes(room);
+    const findings = targetFindings("room",room);
+    const count = done ? (findings.clues.length + findings.acc.length + findings.leads.length) : 0;
+    const cls = "action-chip" + (locked ? " empty" : (done ? (count>0?" done":" empty") : "")) + (room===caseData.truth.room?" scene":"");
+    const label = locked ? "🔥 "+escapeHtml(room)+" · 已焚毁" : escapeHtml(room) + (done ? (count>0 ? " · "+count+"条" : " · 无") : "");
+    return '<button class="'+cls+'" data-action="search-room" data-room="'+escapeHtml(room)+'" '+((done||locked||chipDisabled)?'disabled':'')+'>'+label+'</button>';
+  }).join("");
+  const suspectChips = caseData.suspectIds.map(id => {
+    const person = MysteryGame.findPerson(caseData,id);
+    const done = progress.interrogated.includes(id);
+    const cls = "action-chip" + (done?" done":"");
+    return '<button class="'+cls+'" data-action="interrogate" data-person-id="'+escapeHtml(id)+'" '+((!done&&chipDisabled)?'disabled':'')+'>'+escapeHtml(person.name)+(done?' ✓':'')+'</button>';
+  }).join("");
+  const weaponChips = caseData.weapons.map(weapon => {
+    const done = progress.analyzed.includes(weapon.id);
+    const findings = targetFindings("weapon",weapon.id);
+    const count = done ? findings.clues.filter(c=>!progress.destroyed.includes(c.id)).length : 0;
+    const cls = "action-chip" + (done ? (count>0?" done":" empty") : "");
+    return '<button class="'+cls+'" data-action="analyze-weapon" data-weapon-id="'+escapeHtml(weapon.id)+'" '+((done||chipDisabled)?'disabled':'')+'>'+escapeHtml(weapon.icon+" "+weapon.name)+(done?(count>0?' · '+count+'份':' · 无'):'')+'</button>';
+  }).join("");
+  const techDone = progress.techDone;
+  const leads = caseData.leads.filter(lead => progress.leadsFound.includes(lead.id));
+  const leadsHtml = leads.length
+    ? leads.map(lead => '<div class="lead-card"><strong>'+escapeHtml(lead.title)+'</strong><br>'+escapeHtml(lead.text)+'<br><em style="color:var(--faint)">'+escapeHtml(lead.note)+'</em></div>').join("")
+    : '<p class="card-desc">还没有找到线索性疑点。搜查案发现场往往是个好起点。</p>';
+  const logHtml = progress.log.slice().reverse().map(item =>
+    '<li class="log-item '+escapeHtml(item.tone||"info")+'">'+escapeHtml(item.text)+'</li>'
+  ).join("");
+  $("#investigateContent").innerHTML =
+    '<div class="card">' +
+      '<div class="ap-panel">' +
+        '<div class="ap-num" data-testid="ap-count">'+progress.ap+'</div>' +
+        '<div class="ap-meta"><strong style="color:var(--ink)">剩余行动点</strong>（预算 '+budget+'）<br>每次搜查、审问、化验、送检各花 1 点；错误指认也会消耗 1 点。</div>' +
+      '</div>' +
+      '<div class="meter"><span style="width:'+percent+'%"></span></div>' +
+      (noAp&&!blocked?'<p class="card-desc" style="color:var(--red)">行动点已耗尽。整理手头证据，前往指认吧。</p>':'') +
+    '</div>' +
+    '<div class="card"><h2 class="card-title">🔦 搜查区域</h2><p class="card-desc">调取该区域的保管记录与遗留痕迹。红框为案发现场。</p><div class="action-chips">'+roomChips+'</div></div>' +
+    '<div class="card"><h2 class="card-title">🗣 审问关系人</h2><p class="card-desc">听取口供、了解与死者的关系，并带出可查证的行踪记录。已审问者可免费复审。</p><div class="action-chips">'+suspectChips+'</div></div>' +
+    '<div class="card"><h2 class="card-title">🧪 化验物证</h2><p class="card-desc">比对接触痕迹与创口特征，排除人与凶器的组合。</p><div class="action-chips">'+weaponChips+'</div></div>' +
+    '<div class="card"><h2 class="card-title">📡 技术科复核</h2><p class="card-desc">校准设备时钟、比对监控残片，一次性出具全部技术报告。</p>' +
+      '<div class="button-row" style="margin-top:11px"><button class="btn ghost" data-action="tech-review" '+((techDone||chipDisabled)?'disabled':'')+'>'+(techDone?'已复核完毕':'送交技术科（1 点）')+'</button></div></div>' +
+    '<div class="card"><h2 class="card-title">❗ 已发现的疑点</h2>'+leadsHtml+'</div>' +
+    '<div class="card"><h2 class="card-title">行动日志</h2><ul class="log-list">'+logHtml+'</ul></div>';
 }
 
 function renderSuspects() {
   const victim = MysteryGame.findPerson(caseData,caseData.victimId);
   const ordered = [victim].concat(caseData.people.filter(person => person.id!==victim.id));
-  $("#statementRule").textContent = caseData.mode==="liar"
-    ? "规则已知：案发时的口供里恰好有一份由凶手伪造，其余人所言属实。口供只提供氛围与方向，定案仍须以客观证据为准——复盘时可回头验证那份谎言。"
-    : "口供发生在案发前后，内容属实，但单凭它无法证明案发那一刻的位置。它是背景，不是证据。";
+  $("#statementRule").textContent = modeRuleNote() + " 审问会消耗行动点，但能带出口供之外的可查证说法。";
   $("#suspectList").innerHTML = ordered.map(person => {
     const isVictim = person.id===caseData.victimId;
     const statement = caseData.statements.find(item => item.personId===person.id);
-    const dossier = caseData.dossiers[person.id];
+    const dossier = isVictim ? null : caseData.dossiers[person.id];
+    const interrogated = !isVictim && progress.interrogated.includes(person.id);
+    const lieShown = !isVictim && progress.lieCaught && statement && statement.isLie;
     return '<article class="card suspect-card" data-person="'+escapeHtml(person.id)+'">' +
       '<div class="suspect-top">' +
         '<div class="portrait '+(isVictim?'victim':'')+'">'+escapeHtml(person.avatar)+'</div>' +
@@ -1055,45 +1557,80 @@ function renderSuspects() {
           '<span class="tag">特征：'+escapeHtml(person.trait)+'</span>' +
           '<span class="tag">'+(person.tags.left?'惯用左手':'惯用右手')+'</span>' +
         '</div>' +
-        (isVictim?'<span class="victim-badge">死者</span>':'<span class="status-badge">待核查</span>') +
+        (isVictim?'<span class="victim-badge">死者</span>':(interrogated?'<span class="status-badge">已审问</span>':'<span class="status-badge" style="color:#c9b98f;background:#2a2420;border-color:#5a4a24">未审问</span>')) +
       '</div>' +
       (isVictim
         ? '<div class="statement victim-statement">尸体在 '+escapeHtml(caseData.discoveryTime)+' 换班清点时被发现于'+escapeHtml(caseData.truth.room)+'。法医推断死亡发生在更早的某个时刻，具体时间与致命工具均未公开。</div>'
         : '<p class="suspect-brief"><span class="brief-tag">关系</span>'+escapeHtml(dossier.relation)+'，'+escapeHtml(dossier.friction)+'。<br><span class="brief-tag">问询</span>'+escapeHtml(dossier.demeanor)+'。</p>' +
-          '<div class="statement">'+escapeHtml(statement.text)+'</div>') +
+          '<div class="statement'+(lieShown?' lie-caught':'')+'"><span class="st-text">'+escapeHtml(statement.text)+'</span>'+(lieShown?'<div style="margin-top:7px;color:#e0716b;font-weight:800;font-size:11px">伪证已被戳穿</div>':'')+'</div>' +
+          '<div class="button-row" style="margin-top:11px"><button class="btn ghost" data-action="interrogate" data-person-id="'+escapeHtml(person.id)+'">'+(interrogated?'复审（免费）':'审问（1 点）')+'</button></div>') +
     '</article>';
   }).join("");
 }
 
+function renderInterrogation(personId) {
+  const person = MysteryGame.findPerson(caseData,personId);
+  const dossier = caseData.dossiers[personId];
+  const statement = caseData.statements.find(item => item.personId===personId);
+  const lieLead = caseData.leads.find(item => item.kind==="lie" && item.personId===personId);
+  const canPress = lieLead && progress.leadsFound.includes(lieLead.id) && !progress.lieCaught;
+  const lieShown = progress.lieCaught && statement && statement.isLie;
+  const ownClues = caseData.clues.filter(clue => sourceMatches(clue.source,"person",personId) && progress.revealedIds.includes(clue.id));
+  const ownAcc = (caseData.accompliceClues||[]).filter(clue => sourceMatches(clue.source,"person",personId) && progress.accRevealedIds.includes(clue.id));
+  const findingsHtml = (ownClues.length||ownAcc.length)
+    ? ownClues.map(clue => '<div class="iv-clue"><strong style="color:var(--blue)">'+escapeHtml(clue.title)+'</strong>　'+escapeHtml(clue.text)+'</div>').join("") +
+      ownAcc.map(clue => '<div class="iv-clue"><strong style="color:var(--blue)">共犯排查</strong>　'+escapeHtml(clue.text)+'</div>').join("")
+    : '<p class="card-desc">对方言辞谨慎，问询没有带出新的可查证说法。</p>';
+  $("#interrogateBody").innerHTML =
+    '<div class="iv-head">' +
+      '<div class="portrait">'+escapeHtml(person.avatar)+'</div>' +
+      '<div><div class="suspect-name">'+escapeHtml(person.name)+'</div>' +
+      '<div class="suspect-meta">'+person.age+' 岁 · '+escapeHtml(person.gender)+' · '+escapeHtml(person.job)+' · '+escapeHtml(person.trait)+'</div></div>' +
+    '</div>' +
+    '<p class="suspect-brief"><span class="brief-tag">关系</span>'+escapeHtml(dossier.relation)+'，'+escapeHtml(dossier.friction)+'。<br><span class="brief-tag">神态</span>'+escapeHtml(dossier.demeanor)+'。</p>' +
+    '<div class="statement'+(lieShown?' lie-caught':'')+'"><span class="st-text">'+escapeHtml(statement.text)+'</span>'+(lieShown?'<div style="margin-top:7px;color:#e0716b;font-weight:800;font-size:11px">伪证已被戳穿：对方无法解释案发时究竟身在何处。</div>':'')+'</div>' +
+    '<div class="iv-findings"><div class="deduction-label">问询所得</div>'+findingsHtml+'</div>' +
+    (canPress
+      ? '<div class="press-box">你握有一条与这份口供直接矛盾的旁证。<div class="button-row" style="margin-top:10px"><button class="btn danger" data-action="press-lie" data-person-id="'+escapeHtml(personId)+'">出示旁证，当面施压</button></div></div>'
+      : '');
+}
+
 function renderClue() {
-  const clue = caseData.clues[progress.currentClue];
-  const crossed = progress.crossed.includes(clue.id);
-  const viewedRemaining = MysteryGame.solveCandidates(caseData,progress.currentClue+1).length;
+  const logicList = progress.revealedIds
+    .map(id => caseData.clues.find(clue => clue.id===id)).filter(Boolean)
+    .map(clue => ({kindTag:"logic",id:clue.id,badge:clue.badge,title:clue.title,text:clue.text,solution:clue.solution}));
+  const accList = progress.accRevealedIds
+    .map(id => (caseData.accompliceClues||[]).find(clue => clue.id===id)).filter(Boolean)
+    .map(clue => ({kindTag:"acc",id:clue.id,badge:clue.badge,title:"共犯排查",text:clue.text,solution:"用于收敛共犯身份"}));
+  const list = logicList.concat(accList);
+  if (!list.length) { $("#clueContent").innerHTML = '<div class="card"><p class="card-desc">还没有任何证据入档。</p></div>'; return; }
+  progress.viewIndex = Math.max(0,Math.min(progress.viewIndex,list.length-1));
+  const item = list[progress.viewIndex];
+  const crossed = progress.crossed.includes(item.id);
+  const remaining = remainingCandidates().length;
   const total = caseData.suspectIds.length*caseData.weapons.length*caseData.times.length;
-  const percent = total<=1 ? 100 : Math.round((1-(viewedRemaining-1)/(total-1))*100);
-  const remaining = viewedRemaining;
-  const atLastRevealed = progress.currentClue===progress.revealed-1;
-  const canReveal = progress.revealed<caseData.clues.length;
-  const nextLabel = !atLastRevealed ? "›" : (canReveal ? "＋" : "›");
+  const percent = total<=1 ? 100 : Math.round((1-(remaining-1)/(total-1))*100);
   $("#clueContent").innerHTML =
     '<div class="card clue-paper '+(crossed?'crossed':'')+'" data-testid="clue-card">' +
-      '<div class="clue-no">'+escapeHtml(clue.id)+' / '+String(caseData.clues.length).padStart(2,"0")+'</div>' +
-      '<span class="clue-type">'+escapeHtml(clue.badge)+'</span>' +
-      '<h2 class="clue-title">'+escapeHtml(clue.title)+'</h2>' +
-      '<div class="clue-text">'+escapeHtml(clue.text)+'</div>' +
-      '<div class="clue-effect">该证据将程序校验中的可行组合从 '+clue.before+' 个缩小到 '+clue.after+' 个。你仍需自行判断它与其他证据如何连接。</div>' +
+      '<div class="clue-no">'+escapeHtml(item.id)+' / 已入档 '+list.length+' 条</div>' +
+      '<span class="clue-type">'+escapeHtml(item.badge)+'</span>' +
+      '<h2 class="clue-title">'+escapeHtml(item.title)+'</h2>' +
+      '<div class="clue-text">'+escapeHtml(item.text)+'</div>' +
+      '<div class="clue-effect">'+escapeHtml(item.solution)+'。证据如何相互咬合，仍需你自行判断。</div>' +
     '</div>' +
     '<div class="clue-nav">' +
-      '<button class="btn ghost" data-action="prev-clue" aria-label="上一条证据" '+(progress.currentClue===0?'disabled':'')+'>‹</button>' +
-      '<div class="clue-counter">已查看 '+(progress.currentClue+1)+' / 已调取 '+progress.revealed+'</div>' +
-      '<button class="btn ghost" data-action="next-clue" data-testid="clue-next-button" aria-label="下一条证据" '+(atLastRevealed&&!canReveal?'disabled':'')+'>'+nextLabel+'</button>' +
+      '<button class="btn ghost" data-action="prev-clue" aria-label="上一条证据" '+(progress.viewIndex===0?'disabled':'')+'>‹</button>' +
+      '<div class="clue-counter">第 '+(progress.viewIndex+1)+' / '+list.length+' 条</div>' +
+      '<button class="btn ghost" data-action="next-clue" data-testid="clue-next-button" aria-label="下一条证据" '+(progress.viewIndex>=list.length-1?'disabled':'')+'>›</button>' +
     '</div>' +
     '<div class="clue-tools">' +
       '<button class="btn ghost" data-action="toggle-cross">'+(crossed?'恢复证据':'划掉此条')+'</button>' +
       '<button class="btn ghost" data-action="goto-notes">记入判断</button>' +
     '</div>' +
-    '<div class="card" style="margin-top:12px"><div class="progress-head"><div><h2 class="card-title">组合收敛</h2><p class="card-desc">统计到当前这条证据为止的可行组合</p></div><div class="meter-label">'+remaining+' 个</div></div>' +
-    '<div class="meter"><span style="width:'+percent+'%"></span></div></div>';
+    '<div class="card" style="margin-top:12px"><div class="progress-head"><div><h2 class="card-title">组合收敛</h2><p class="card-desc">依据当前已入档的全部逻辑证据统计</p></div><div class="meter-label">'+remaining+' 个</div></div>' +
+    '<div class="meter"><span style="width:'+percent+'%"></span></div>' +
+    (progress.destroyed.length?'<p class="card-desc" style="color:var(--red)">另有 '+progress.destroyed.length+' 条证据已被人销毁，无法再取得。</p>':'') +
+    '</div>';
 }
 
 function renderDeductions() {
@@ -1102,6 +1639,9 @@ function renderDeductions() {
     {kind:"weapon",label:"疑似凶器",items:caseData.weapons.map(item => ({value:item.id,label:item.name}))},
     {kind:"time",label:"案发时间",items:caseData.times.map(time => ({value:time,label:time}))}
   ];
+  if (caseData.mode==="accomplice") {
+    groups.push({kind:"accomplice",label:"共犯候选",items:caseData.suspectIds.map(id => ({value:id,label:MysteryGame.findPerson(caseData,id).name}))});
+  }
   $("#deductionContent").innerHTML =
     '<div class="card"><h2 class="card-title">我的排除清单</h2><p class="card-desc">点击项目可划掉；这只是你的标记，不会替你提交答案。</p>' +
       groups.map(group =>
@@ -1127,9 +1667,20 @@ function renderAccusation() {
     caseData.weapons.map(weapon => optionHtml(weapon.id,weapon.name,acc.weaponId)).join("");
   $("#timeSelect").innerHTML = '<option value="">请选择时间</option>' +
     caseData.times.map(time => optionHtml(time,time,acc.time)).join("");
+  const motiveIds = caseData.suspectIds.map(id => caseData.motiveMap[id]);
+  $("#motiveSelect").innerHTML = '<option value="">（选填）判断动机</option>' +
+    MysteryGame.motives.filter(item => motiveIds.includes(item.id)).map(item => optionHtml(item.id,item.name,acc.motiveId)).join("");
+  const accField = $("#accompliceField");
+  if (caseData.mode==="accomplice") {
+    accField.style.display = "";
+    $("#accompliceSelect").innerHTML = '<option value="">请选择共犯</option>' +
+      caseData.suspectIds.map(id => optionHtml(id,MysteryGame.findPerson(caseData,id).name,acc.accompliceId)).join("");
+  } else {
+    accField.style.display = "none";
+  }
   $("#attemptsText").textContent = progress.solved
     ? "本案已经结案"
-    : (progress.attempts ? "错误指认 "+progress.attempts+" 次" : "尚未提交指认");
+    : (progress.attempts ? "错误指认 "+progress.attempts+" 次 · 剩余行动点 "+progress.ap : "尚未提交指认 · 错误指认会额外消耗 1 个行动点");
   $("#accuseButton").disabled = progress.solved || progress.revealedSolution;
   $("#accuseButton").textContent = progress.solved ? "案件已侦破" : (progress.revealedSolution ? "真相已揭晓" : "提交指认");
 }
@@ -1142,8 +1693,9 @@ function renderNotebook() {
 }
 
 function renderAll() {
-  $("#headerCase").textContent = caseData.caseId + " · " + caseData.scenario.title;
+  $("#headerCase").textContent = caseData.caseId + " · " + caseData.scenario.title + " · 行动点 " + progress.ap;
   renderBrief();
+  renderInvestigate();
   renderSuspects();
   renderClue();
   renderNotebook();
@@ -1152,7 +1704,7 @@ function renderAll() {
 }
 
 function showTab(tab,save) {
-  const valid = ["brief","suspects","clues","notes","accuse"].includes(tab) ? tab : "brief";
+  const valid = ["brief","investigate","suspects","clues","notes","accuse"].includes(tab) ? tab : "brief";
   document.querySelectorAll(".screen").forEach(screen => screen.classList.toggle("active",screen.dataset.screen===valid));
   document.querySelectorAll(".nav-btn").forEach(button => button.classList.toggle("active",button.dataset.tab===valid));
   progress.activeTab = valid;
@@ -1160,24 +1712,14 @@ function showTab(tab,save) {
   window.scrollTo({top:0,behavior:"auto"});
 }
 
-function revealOrAdvanceClue() {
-  if (progress.currentClue<progress.revealed-1) {
-    progress.currentClue += 1;
-  } else if (progress.revealed<caseData.clues.length) {
-    progress.revealed += 1;
-    progress.currentClue = progress.revealed-1;
-  }
-  saveProgress();
-  renderBrief();
-  renderClue();
-}
+// ---------- 结案 ----------
 
 function rankResult() {
-  const ratio = progress.revealed/caseData.clues.length;
-  if (progress.attempts===0 && ratio<=0.72) return {name:"雾城神探",copy:"你在证据完全展开前就找到了唯一真相。"};
-  if (progress.attempts<=1 && ratio<=0.88) return {name:"高级探员",copy:"推理链稳定，取证节奏克制。"};
-  if (progress.attempts<=1) return {name:"可靠侦探",copy:"你耐心核完了证据，没有让凶手逃过指认。"};
-  return {name:"见习调查员",copy:"案件最终告破，但下一次可以更早锁定关键组合。"};
+  const ratio = progress.ap/caseData.apBudget;
+  if (progress.attempts===0 && ratio>=0.4) return {name:"雾城神探",copy:"行动干净利落，每一步都落在了要害上。"};
+  if (progress.attempts<=1 && ratio>=0.2) return {name:"高级探员",copy:"推理链稳定，行动节奏克制。"};
+  if (progress.attempts<=1) return {name:"可靠侦探",copy:"你花光了几乎所有行动点，但没有让凶手逃过指认。"};
+  return {name:"见习调查员",copy:"案件最终告破，但下一次可以把行动点花得更准。"};
 }
 
 function reconstructionNote() {
@@ -1185,11 +1727,16 @@ function reconstructionNote() {
   const weapon = MysteryGame.findWeapon(caseData,caseData.truth.weaponId);
   const victim = MysteryGame.findPerson(caseData,caseData.victimId);
   const dossier = caseData.dossiers[caseData.truth.killerId];
+  const motive = MysteryGame.motives.find(item => item.id===caseData.truth.motiveId);
   const lie = caseData.statements.find(s => s.personId===caseData.truth.killerId && s.isLie);
-  let text = "作为" + dossier.relation + "，" + killer.name + dossier.friction + "。" +
+  let text = "作为" + dossier.relation + "，" + killer.name + dossier.friction + "——这正是那份藏不住的动机：" + motive.name + "。" +
     caseData.truth.time + "，趁着那几分钟的空档，" + killer.name + "在" + caseData.truth.room +
     "取出" + weapon.name + "（" + weapon.trace + "），对" + victim.name + "下了手，随后赶在" +
     caseData.discoveryTime + "被发现之前离开了现场。";
+  if (caseData.mode==="accomplice" && caseData.truth.accompliceId) {
+    const accomplice = MysteryGame.findPerson(caseData,caseData.truth.accompliceId);
+    text += "而" + accomplice.name + "在暗中望风递物，是让这一切得以发生的共犯。";
+  }
   if (lie) text += "为了脱身，" + killer.name + "谎称当时身在" + lie.claimedRoom + "——可门禁流水和物证，没有一样替这句话作证。";
   return text;
 }
@@ -1197,8 +1744,11 @@ function reconstructionNote() {
 function solutionHtml() {
   const killer = MysteryGame.findPerson(caseData,caseData.truth.killerId);
   const weapon = MysteryGame.findWeapon(caseData,caseData.truth.weaponId);
+  const motive = MysteryGame.motives.find(item => item.id===caseData.truth.motiveId);
+  const accomplice = caseData.truth.accompliceId ? MysteryGame.findPerson(caseData,caseData.truth.accompliceId) : null;
   return '<div class="solution"><strong>唯一真相</strong><br>' +
-    escapeHtml(killer.name)+' 在 '+escapeHtml(caseData.truth.time)+' 于“'+escapeHtml(caseData.truth.room)+'”使用 '+escapeHtml(weapon.name)+' 杀害了死者。' +
+    escapeHtml(killer.name)+' 在 '+escapeHtml(caseData.truth.time)+' 于“'+escapeHtml(caseData.truth.room)+'”使用 '+escapeHtml(weapon.name)+' 杀害了死者。动机：'+escapeHtml(motive.name)+'。' +
+    (accomplice?'<br>共犯：'+escapeHtml(accomplice.name)+'。':'') +
     '<p class="story-text" style="margin-top:10px">'+escapeHtml(reconstructionNote())+'</p>' +
     '<div class="deduction-label" style="margin-top:12px">推理链复盘</div>' +
     '<ol class="solution-steps">' +
@@ -1206,18 +1756,33 @@ function solutionHtml() {
     '</ol></div>';
 }
 
+function currentScoreInput() {
+  return {
+    solved:true, revealedSolution:false, mode:caseData.mode,
+    apLeft:progress.ap, apBudget:caseData.apBudget, attempts:progress.attempts,
+    motiveCorrect:progress.motiveCorrect, lieCaught:progress.lieCaught
+  };
+}
+
 function showResult(success,revealed) {
   const rank = rankResult();
   if (success) {
-    const score = MysteryGame.scoreResult({
-      solved:true, revealedSolution:false, mode:caseData.mode,
-      total:caseData.clues.length, revealed:progress.revealed, attempts:progress.attempts
-    });
+    const score = MysteryGame.scoreResult(currentScoreInput());
+    const modeBonus = caseData.mode==="liar" ? 200 : (caseData.mode==="accomplice" ? 250 : 0);
+    const lines = [
+      ["基础分","700"],
+      ["剩余行动点 "+progress.ap+" × 45","+"+(progress.ap*45)]
+    ];
+    if (modeBonus) lines.push([caseData.modeName+"加成","+"+modeBonus]);
+    if (progress.lieCaught) lines.push(["当面戳穿伪证","+100"]);
+    lines.push(["动机判断"+(progress.motiveCorrect?"正确":"未中"),progress.motiveCorrect?"+150":"+0"]);
+    if (progress.attempts) lines.push(["错误指认 "+progress.attempts+" 次","−"+(progress.attempts*130)]);
     $("#resultBody").innerHTML =
       '<div class="result-mark">✓</div><h2 class="result-title" id="resultTitle">指认成立</h2>' +
       '<p class="result-copy"><strong style="color:var(--gold)">'+escapeHtml(rank.name)+'</strong><br>'+escapeHtml(rank.copy)+'</p>' +
       '<div class="lb-best" style="justify-content:center"><div class="lb-best-score">'+score+'</div>' +
-        '<div class="lb-best-meta">本案得分<br>取证 '+progress.revealed+'/'+caseData.clues.length+' · 指认失误 '+progress.attempts+' 次'+(caseData.mode==="liar"?' · 谎言案 +200':'')+'</div></div>' +
+        '<div class="lb-best-meta">本案得分</div></div>' +
+      '<ul class="score-lines">'+lines.map(line => '<li><span>'+escapeHtml(line[0])+'</span><span>'+escapeHtml(line[1])+'</span></li>').join("")+'</ul>' +
       solutionHtml() +
       '<div class="button-row" style="margin-top:14px"><button class="btn primary" data-action="new-after-result">再查一案</button><button class="btn ghost" data-action="open-leaderboard">侦探榜</button><button class="btn ghost" data-action="close-result">查看卷宗</button></div>';
   } else if (revealed) {
@@ -1227,9 +1792,11 @@ function showResult(success,revealed) {
       solutionHtml() +
       '<div class="button-row" style="margin-top:14px"><button class="btn primary" data-action="new-after-result">再查一案</button><button class="btn ghost" data-action="close-result">返回复盘</button></div>';
   } else {
+    const outOfAp = progress.ap<=0;
     $("#resultBody").innerHTML =
       '<div class="result-mark fail">×</div><h2 class="result-title" id="resultTitle">指认不成立</h2>' +
-      '<p class="result-copy">三项中至少有一项错误。警方尚未采取行动，你可以继续核对证据。</p>' +
+      '<p class="result-copy">'+(caseData.mode==="accomplice"?"凶手、凶器、时间与共犯中至少有一项错误。":"三项中至少有一项错误。")+
+      (outOfAp?'<br><strong style="color:var(--red)">行动点已经耗尽，下一次指认将是最后的机会。</strong>':'错误的指认耗掉了你 1 个行动点。')+'</p>' +
       '<div class="button-row" style="margin-top:14px"><button class="btn primary" data-action="close-result">继续调查</button>' +
       (progress.attempts>=2?'<button class="btn ghost" data-action="reveal-solution">结束并揭晓</button>':'') +
       '</div>';
@@ -1241,7 +1808,9 @@ function submitAccusation() {
   const accusation = {
     personId:$("#whoSelect").value,
     weaponId:$("#weaponSelect").value,
-    time:$("#timeSelect").value
+    time:$("#timeSelect").value,
+    motiveId:$("#motiveSelect").value,
+    accompliceId:caseData.mode==="accomplice" ? $("#accompliceSelect").value : ""
   };
   progress.accusation = accusation;
   if (!accusation.personId || !accusation.weaponId || !accusation.time) {
@@ -1249,20 +1818,45 @@ function submitAccusation() {
     saveProgress();
     return;
   }
-  const correct = accusation.personId===caseData.truth.killerId &&
+  if (caseData.mode==="accomplice" && !accusation.accompliceId) {
+    showToast("共犯案还须同时指认共犯");
+    saveProgress();
+    return;
+  }
+  if (caseData.mode==="accomplice" && accusation.accompliceId===accusation.personId) {
+    showToast("共犯另有其人，不能与凶手是同一人");
+    saveProgress();
+    return;
+  }
+  const coreCorrect = accusation.personId===caseData.truth.killerId &&
     accusation.weaponId===caseData.truth.weaponId &&
     accusation.time===caseData.truth.time;
-  if (correct) {
+  const accCorrect = caseData.mode!=="accomplice" || accusation.accompliceId===caseData.truth.accompliceId;
+  if (coreCorrect && accCorrect) {
     progress.solved = true;
+    progress.motiveCorrect = accusation.motiveId===caseData.truth.motiveId;
+    addLog("good","指认成立。真凶落网，雾城的这场雨终于要停了。");
     saveProgress();
     recordScore();
-    renderAccusation();
+    renderAll();
     showResult(true,false);
   } else {
     progress.attempts += 1;
-    saveProgress();
-    renderAccusation();
-    showResult(false,false);
+    const hadAp = progress.ap>0;
+    if (hadAp) {
+      progress.ap -= 1;
+      addLog("bad","错误的指认惊动了对方，也耗掉了你 1 个行动点。");
+      runPressureEvents();
+      saveProgress();
+      renderAll();
+      showResult(false,false);
+    } else {
+      progress.revealedSolution = true;
+      addLog("bad","行动点耗尽后的错误指认让调查再无回旋余地——上级接管了案件。");
+      saveProgress();
+      renderAll();
+      showResult(false,true);
+    }
   }
 }
 
@@ -1317,7 +1911,7 @@ async function copySeed() {
   }
 }
 
-const SCORES_KEY = "fog_city_scores_v1";
+const SCORES_KEY = "fog_city_scores_v2";
 let lbActiveMode = "standard";
 let lastRecordedId = "";
 
@@ -1328,15 +1922,11 @@ function loadScores() {
 
 function recordScore() {
   if (!caseData || !progress || !progress.solved || progress.revealedSolution) return;
-  const total = caseData.clues.length;
-  const score = MysteryGame.scoreResult({
-    solved:true, revealedSolution:false, mode:caseData.mode,
-    total, revealed:progress.revealed, attempts:progress.attempts
-  });
+  const score = MysteryGame.scoreResult(currentScoreInput());
   const killer = MysteryGame.findPerson(caseData,caseData.truth.killerId);
   const entry = {
     id:caseData.seed+"|"+caseData.mode, seed:caseData.seed, mode:caseData.mode, modeName:caseData.modeName,
-    score, rank:rankResult().name, revealed:progress.revealed, total, attempts:progress.attempts,
+    score, rank:rankResult().name, ap:progress.ap, apBudget:caseData.apBudget, attempts:progress.attempts,
     title:caseData.scenario.title, killer:killer.name, when:Date.now()
   };
   lastRecordedId = entry.id;
@@ -1350,7 +1940,7 @@ function recordScore() {
 function renderLeaderboard() {
   const scores = loadScores();
   const best = scores.reduce((top,item) => item.score>(top?top.score:-1) ? item : top, null);
-  const modes = [["standard","标准案"],["liar","谎言案"]];
+  const modes = [["standard","标准案"],["liar","谎言案"],["accomplice","共犯案"]];
   const rows = scores.filter(item => item.mode===lbActiveMode).slice(0,20);
   const bestHtml = best
     ? '<div class="lb-best"><div class="lb-best-score">'+best.score+'</div><div class="lb-best-meta"><strong style="color:var(--ink)">个人最佳 · '+escapeHtml(best.rank)+'</strong><br>'+escapeHtml(best.title)+' · '+escapeHtml(best.modeName)+' · '+escapeHtml(best.seed)+'</div></div>'
@@ -1363,7 +1953,7 @@ function renderLeaderboard() {
         '<div class="lb-row'+(item.id===lastRecordedId?' me':'')+'">' +
           '<div class="lb-rank">'+(index+1)+'</div>' +
           '<div class="lb-main"><div class="lb-title">'+escapeHtml(item.title)+' · '+escapeHtml(item.killer)+'</div>' +
-          '<div class="lb-sub">'+escapeHtml(item.seed)+' · 取证 '+item.revealed+'/'+item.total+' · 指认失误 '+item.attempts+' 次</div></div>' +
+          '<div class="lb-sub">'+escapeHtml(item.seed)+' · 剩余行动点 '+item.ap+'/'+item.apBudget+' · 指认失误 '+item.attempts+' 次</div></div>' +
           '<div class="lb-score">'+item.score+'</div>' +
         '</div>'
       ).join("")
@@ -1398,24 +1988,30 @@ document.addEventListener("click",event => {
   const actionButton = event.target.closest("[data-action]");
   if (!actionButton || !caseData) return;
   const action = actionButton.dataset.action;
-  if (action==="next-clue") revealOrAdvanceClue();
-  if (action==="prev-clue") {
-    progress.currentClue = Math.max(0,progress.currentClue-1);
-    saveProgress(); renderClue();
-  }
+  if (action==="search-room") searchRoom(actionButton.dataset.room);
+  if (action==="interrogate") beginInterrogation(actionButton.dataset.personId);
+  if (action==="analyze-weapon") analyzeWeapon(actionButton.dataset.weaponId);
+  if (action==="tech-review") techReview();
+  if (action==="press-lie") pressLie(actionButton.dataset.personId);
+  if (action==="next-clue") { progress.viewIndex += 1; saveProgress(); renderClue(); }
+  if (action==="prev-clue") { progress.viewIndex = Math.max(0,progress.viewIndex-1); saveProgress(); renderClue(); }
   if (action==="toggle-cross") {
-    const id = caseData.clues[progress.currentClue].id;
-    const index = progress.crossed.indexOf(id);
-    if (index>=0) progress.crossed.splice(index,1); else progress.crossed.push(id);
-    saveProgress(); renderClue();
+    const list = progress.revealedIds.concat(progress.accRevealedIds);
+    const id = list[progress.viewIndex];
+    if (id) {
+      const index = progress.crossed.indexOf(id);
+      if (index>=0) progress.crossed.splice(index,1); else progress.crossed.push(id);
+      saveProgress(); renderClue();
+    }
   }
   if (action==="goto-notes") showTab("notes",true);
   if (action==="goto-accuse") showTab("accuse",true);
+  if (action==="goto-investigate") showTab("investigate",true);
   if (action==="close-result") closeModal("resultModal");
   if (action==="open-leaderboard") { closeModal("resultModal"); openLeaderboard(); }
   if (action==="new-after-result") { closeModal("resultModal"); openNewCaseSetup(); }
   if (action==="reveal-solution") {
-    progress.revealedSolution = true; saveProgress(); renderAccusation(); showResult(false,true);
+    progress.revealedSolution = true; saveProgress(); renderAll(); showResult(false,true);
   }
 });
 
@@ -1424,7 +2020,9 @@ document.addEventListener("change",event => {
   if (event.target.id==="whoSelect") progress.accusation.personId = event.target.value;
   if (event.target.id==="weaponSelect") progress.accusation.weaponId = event.target.value;
   if (event.target.id==="timeSelect") progress.accusation.time = event.target.value;
-  if (["whoSelect","weaponSelect","timeSelect"].includes(event.target.id)) saveProgress();
+  if (event.target.id==="motiveSelect") progress.accusation.motiveId = event.target.value;
+  if (event.target.id==="accompliceSelect") progress.accusation.accompliceId = event.target.value;
+  if (["whoSelect","weaponSelect","timeSelect","motiveSelect","accompliceSelect"].includes(event.target.id)) saveProgress();
 });
 
 $("#caseNotes").addEventListener("input",event => {
@@ -1454,6 +2052,7 @@ document.addEventListener("keydown",event => {
   }
   if (event.key!=="Escape") return;
   if ($("#resultModal").classList.contains("open")) closeModal("resultModal");
+  else if ($("#interrogateModal").classList.contains("open")) closeModal("interrogateModal");
   else if ($("#leaderboardModal").classList.contains("open")) closeModal("leaderboardModal");
   else if ($("#aboutModal").classList.contains("open")) closeModal("aboutModal");
   else if (caseData && $("#startModal").classList.contains("open")) closeModal("startModal");
@@ -1472,7 +2071,8 @@ window.FogCityApp = {
   version:ENGINE_VERSION,
   getCase:() => caseData,
   getProgress:() => progress,
-  start:(seed,mode) => loadCase(seed,mode)
+  start:(seed,mode) => loadCase(seed,mode),
+  actions:{searchRoom,analyzeWeapon,techReview,interrogate:beginInterrogation,accuse:submitAccusation}
 };
 boot();
 // APP_END
