@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const campaign = {"gameId":"fog-city-detective","gameName":"雾城档案","redeemUrl":"https://dadadagame.com/l/hKMVGRrfB9c1","lockAt":1797180569566,"exportSlots":["fog_city_active_case_v2","fog_city_scores_v2"],"exportPrefix":"fog_city_progress_v2_","exportGroup":"cases"};
+  const campaign = {"gameId":"fog-city-detective","gameName":"雾城档案","redeemUrl":"https://dadadagame.com/l/hKMVGRrfB9c1","lockAt":1797181067960,"exportSlots":["fog_city_active_case_v2","fog_city_scores_v2"],"exportPrefix":"fog_city_progress_v2_","exportGroup":"cases"};
   if (!campaign) return;
   const lockAt = new Date(campaign.lockAt).getTime();
   if (!Number.isFinite(lockAt) || !/^https:\/\/dadadagame\.com\/l\/[A-Za-z0-9_-]{12}$/.test(campaign.redeemUrl)) return;
@@ -80,10 +80,10 @@
         <article>
           <h2 id="notice-title" tabindex="-1" autofocus>游戏发布与老玩家补领公告</h2>
           <p>今后游戏的更新与发布都在 <a href="https://dadadagame.com/" target="_blank" rel="noopener noreferrer">dadadagame.com</a>。</p>
-          <p>感谢老玩家一直以来的支持。你可以用当时购买的订单号补领《<span id="game-name"></span>》。小红书老玩家补领成功后，还会随机获赠另一款游戏的一次性兑换码。</p>
+          <p>感谢老玩家一直以来的支持。在我的闲鱼或小红书店铺购买的玩家，可凭当时的订单号补领《<span id="game-name"></span>》，成功后还会随机获赠另一款游戏的一次性兑换码。其他店铺购买的订单无法领取兑换码。</p>
           <p class="contact">本人的游戏只在闲鱼【模拟游戏大全】和小红书【模拟游戏大全】发售。<br>交流QQ群：<strong>564813323</strong>。</p>
-          <p class="timer" id="lock-countdown">距本公告固定展示还有 <time></time></p>
-          <p class="timer" id="locked-notice" hidden>公告已固定展示，你仍可补领游戏和导出本机存档。</p>
+          <p class="timer" id="lock-countdown">距原 Pages 游戏链接停止游玩还有 <time></time>。倒计时结束后，仍可通过本公告补领游戏和导出存档。</p>
+          <p class="timer" id="locked-notice" hidden>原 Pages 游戏链接已停止游玩。你仍可补领游戏和导出本机存档。</p>
           <div class="actions">
             <a class="claim-link" id="legacy-claim-link" target="_blank" rel="noopener noreferrer">老玩家补领</a>
             <button type="button" id="notice-save-export" aria-describedby="save-status">导出存档</button>
@@ -211,8 +211,15 @@
   }
 
   async function readSlot(slot) {
-    if (slot.storage === 'indexedDB') return readIndexedDB(slot);
-    return (slot.storage === 'sessionStorage' ? sessionStorage : localStorage).getItem(slot.key);
+    const raw = slot.storage === 'indexedDB'
+      ? await readIndexedDB(slot)
+      : (slot.storage === 'sessionStorage' ? sessionStorage : localStorage).getItem(slot.key);
+    if (raw == null || raw === '') return null;
+    const ignored = Array.isArray(slot.ignorePrefix) ? slot.ignorePrefix : slot.ignorePrefix ? [slot.ignorePrefix] : [];
+    if (typeof raw === 'string' && ignored.some(prefix => raw.startsWith(prefix))) return null;
+    if (!slot.path?.length) return raw;
+    return slot.path.reduce((value, key) => value != null && Object.hasOwn(value, key) ? value[key] : null,
+      typeof raw === 'string' ? JSON.parse(raw) : raw);
   }
 
   function downloadSave(contents, extension) {
@@ -235,6 +242,12 @@
   }
 
   async function exportSave() {
+    if (campaign.exportAdapter) {
+      const payload = await readSpecialSave(campaign.exportAdapter, readIndexedDB);
+      if (payload == null) return '这台设备还没有这款游戏的存档。';
+      downloadSave(JSON.stringify(payload, null, 2), 'json');
+      return '已导出本机存档。';
+    }
     const nativeRead = findExportHook(campaign.exportReadHook);
     if (nativeRead) {
       const raw = await nativeRead();
@@ -263,12 +276,40 @@
       }
     }
     if (!slots.length) return '这款游戏未提供可在此处导出的本机存档。';
-    const readable = await Promise.all(slots.map(async slot => [slot.slot || slot.key, await readSlot(slot)]));
-    const saved = readable.filter(([, value]) => value != null && value !== '');
-    if (!saved.length) return '这台设备还没有这款游戏的存档。';
+    const readable = await Promise.allSettled(slots.map(async slot => [slot.slot || slot.key, await readSlot(slot)]));
+    const saved = readable.flatMap(result => result.status === 'fulfilled' && result.value[1] != null && result.value[1] !== '' ? [result.value] : []);
+    if (!saved.length) {
+      const failure = readable.find(result => result.status === 'rejected');
+      if (failure) throw failure.reason;
+      return '这台设备还没有这款游戏的存档。';
+    }
 
     if (campaign.exportMode === 'raw') {
-      const raw = saved[0][1];
+      let raw = saved[0][1];
+      if (campaign.exportFollow || campaign.exportWrap) {
+        const state = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const follow = campaign.exportFollow;
+        const key = follow && state?.[follow.field];
+        if (typeof key === 'string' && key) {
+          raw = await readIndexedDB({ ...follow, key });
+          if (raw == null) throw new Error('未找到完整存档，请确认原浏览器中的存档仍然保留。');
+        }
+        const wrap = campaign.exportWrap;
+        if (wrap) {
+          raw = { game: wrap.game, map: state[wrap.mapFrom], ver: state[wrap.versionFrom], [wrap.state]: state };
+        }
+      }
+      if (campaign.exportGzipPrefix && typeof raw === 'string' && raw.startsWith(campaign.exportGzipPrefix)) {
+        if (typeof DecompressionStream !== 'function') throw new Error('此浏览器无法解压存档，请用支持解压的浏览器在保留此存档的设备上重试。');
+        const bytes = Uint8Array.from(atob(raw.slice(campaign.exportGzipPrefix.length)), char => char.charCodeAt(0));
+        const decompressed = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        raw = await new Response(decompressed).text();
+      }
+      if (campaign.exportEncodeHook) {
+        const encode = findExportHook(campaign.exportEncodeHook);
+        if (!encode) throw new Error('游戏的存档导出功能尚未就绪，请稍后再试。');
+        raw = await encode(typeof raw === 'string' ? raw : JSON.stringify(raw));
+      }
       const extension = /^[a-z0-9]{1,8}$/i.test(campaign.exportExtension) ? campaign.exportExtension : 'json';
       downloadSave(typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2), extension);
     } else {
@@ -277,6 +318,101 @@
       downloadSave(JSON.stringify({ format: 'dadada-game-save', version: 1, game: campaign.gameId, data }, null, 2), 'json');
     }
     return '已导出本机存档。';
+  }
+
+  async function readSpecialSave(adapter, readIndexedDB) {
+    const get = (db, store, key) => readIndexedDB({ db, store, key });
+    const local = key => localStorage.getItem(key);
+    const parse = value => typeof value === 'string' ? JSON.parse(value) : value;
+
+    if (adapter === 'basketball') {
+      const keys = Object.fromEntries(['bbm_v1', 'bbm_world_v1', 'bbm_season_v1'].map(key => [key, local(key)]));
+      if (Object.values(keys).every(value => typeof value === 'string')) {
+        return { v: 1, time: Date.now(), keys };
+      }
+      const candidates = await Promise.all(['s1', 's2', 's3'].map(async key => {
+        const indexed = await get('bbm_saves', 'slots', key).catch(() => null);
+        return parse(indexed ?? local('bbm_slot_' + key));
+      }));
+      return candidates.filter(item => item?.keys).sort((a, b) => b.time - a.time)[0] ?? null;
+    }
+
+    if (adapter === 'taiping') {
+      const read = async key => parse((await get('taiping-m1', 'slots', key).catch(() => null)) ?? local(key));
+      const [saved, meta] = await Promise.all([read('m1-save-v1'), read('m1-meta-v1')]);
+      if (!saved) return null;
+      const order = ['stageGrades', 'sideProgress', 'rules', 'introSeen', 'growth', 'version',
+        'campaign', 'seed', 'progress', 'formations', 'cycle'];
+      const payload = Object.fromEntries(order.filter(key => Object.hasOwn(saved, key)).map(key => [key, saved[key]]));
+      Object.assign(payload, saved);
+      const envelope = { format: 'taiping-military-save', version: 1, exportedAt: new Date().toISOString(),
+        payload, ...(meta ? { meta } : {}) };
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(envelope)));
+      const value = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      return { ...envelope, checksum: { algorithm: 'SHA-256', value } };
+    }
+
+    if (adapter === 'yuji') {
+      function checksum(text) {
+        let hash = 2166136261;
+        for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+        return (hash >>> 0).toString(16).padStart(8, '0');
+      }
+
+      function restoreDelta(base, patch, depth = 0) {
+        if (depth > 100 || !Array.isArray(patch)) throw new Error('存档中的预演恢复数据无效。');
+        if (patch[0] === 'v') return patch[1];
+        if (patch[0] !== 'o' || !patch[1] || !Array.isArray(patch[2])) throw new Error('存档中的预演恢复数据无效。');
+        const value = Array.isArray(base) ? [...base] : { ...base };
+        for (const key of [...Object.keys(patch[1]), ...patch[2]]) {
+          if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('存档中的预演字段无效。');
+        }
+        for (const [key, change] of Object.entries(patch[1])) value[key] = restoreDelta(base?.[key], change, depth + 1);
+        for (const key of patch[2]) delete value[key];
+        return value;
+      }
+
+      const active = Number(local('yuji:active-slot'));
+      const slots = [1, 2, 3];
+      if (slots.includes(active)) {
+        slots.splice(slots.indexOf(active), 1);
+        slots.unshift(active);
+      }
+      for (const slot of slots) {
+        const primary = await get('yuji-emperor', 'slots', slot).catch(() => null);
+        const backup = local('yuji:slot:' + slot);
+        if (primary == null && backup == null) continue;
+        const records = [primary, backup].map(raw => {
+          try {
+            const record = parse(raw);
+            return record?.format === 'YUJI1' && Number.isInteger(record.revision) &&
+              typeof record.payload === 'string' && checksum(record.payload) === record.checksum ? record : null;
+          } catch { return null; }
+        }).filter(Boolean).sort((a, b) => b.revision - a.revision);
+        for (const record of records) {
+          try {
+            const state = JSON.parse(record.payload);
+            if (state.pending?.forecast?.statePatch) {
+              const { statePatch, ...forecast } = state.pending.forecast;
+              state.pending.forecast = { ...forecast, state: restoreDelta({ ...state, pending: null }, statePatch) };
+            }
+            const originalVolumes = state.volumeIndex || [];
+            if (originalVolumes.length) {
+              const volumes = await Promise.all(originalVolumes.map(ref => get('yuji-emperor', 'volumes', ref.key)));
+              if (!volumes.every((volume, index) => Array.isArray(volume?.chapters) &&
+                volume.from === originalVolumes[index].from && volume.to === originalVolumes[index].to &&
+                checksum(JSON.stringify(volume)) === originalVolumes[index].checksum)) continue;
+              state.volumes = volumes;
+              state.volumeIndex = [];
+            }
+            const payload = JSON.stringify(state);
+            return { format: 'YUJI1', revision: 1, previous: null, checksum: checksum(payload), payload };
+          } catch { /* Try the game's verified recovery copy. */ }
+        }
+        throw new Error('存档分卷暂时无法完整读出，原件仍保留在此设备。');
+      }
+    }
+    return null;
   }
 
   function start() {
